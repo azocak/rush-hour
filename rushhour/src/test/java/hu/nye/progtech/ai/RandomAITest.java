@@ -1,6 +1,5 @@
-package hu.nye.progtech.model.ai;
+package hu.nye.progtech.ai;
 
-import hu.nye.progtech.ai.RandomAI;
 import hu.nye.progtech.game.GameEngine;
 import hu.nye.progtech.game.Move;
 import hu.nye.progtech.model.Board;

@@ -1,7 +1,5 @@
-package hu.nye.progtech.model.game;
+package hu.nye.progtech.game;
 
-import hu.nye.progtech.game.Move;
-import hu.nye.progtech.game.MoveValidator;
 import hu.nye.progtech.model.Board;
 import hu.nye.progtech.model.Direction;
 import hu.nye.progtech.model.Exit;
