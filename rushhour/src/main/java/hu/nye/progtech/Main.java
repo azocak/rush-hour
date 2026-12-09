@@ -1,9 +1,13 @@
 package hu.nye.progtech;
 
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
-public class Main {
-    public static void main(String[] args) {
+import hu.nye.progtech.application.GameApplication;
 
+import java.io.IOException;
+
+public class Main {
+
+    public static void main(String[] args)
+            throws IOException {
+        new GameApplication().start();
     }
 }

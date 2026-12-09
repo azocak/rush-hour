@@ -1,19 +1,13 @@
 package hu.nye.progtech.game;
 
 import hu.nye.progtech.model.Board;
-import hu.nye.progtech.model.Direction;
 import hu.nye.progtech.model.Position;
 import hu.nye.progtech.model.Vehicle;
-import hu.nye.progtech.model.Orientation;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-
 public class MoveValidator {
-
 
     public Optional<String> validate(Board board, Move move) {
         Objects.requireNonNull(board, "Board cannot be null");
@@ -28,7 +22,7 @@ public class MoveValidator {
 
         Vehicle vehicle = vehicleOptional.get();
 
-        if (!isDirectionValid(vehicle, move.direction())) {
+        if (!vehicle.orientation().allows(move.direction())) {
             return Optional.of(
                     "A járművet csak a tájolásának megfelelő irányban "
                             + "lehet mozgatni."
@@ -38,13 +32,9 @@ public class MoveValidator {
         /*
          * Egy szabályos lépés legfeljebb a tábla méretével
          * és egy további kijárati mezővel lehet hosszabb.
+         * Ez megakadályozza a szükségtelenül hosszú ciklust is.
          */
-        int maximumDistance = Math.max(
-                board.rows(),
-                board.columns()
-        ) + 1;
-
-        if (move.distance() > maximumDistance) {
+        if (move.distance() > maximumAllowedDistance(board)) {
             return Optional.of(
                     "A mozgatás távolsága meghaladja a megengedett értéket."
             );
@@ -56,16 +46,8 @@ public class MoveValidator {
             );
         }
 
-        Position newPosition = calculateNewPosition(vehicle, move);
-
-        Vehicle movedVehicle = new Vehicle(
-                vehicle.id(),
-                vehicle.vehicleType(),
-                vehicle.heroCar(),
-                newPosition,
-                vehicle.orientation(),
-                vehicle.length()
-        );
+        Position newPosition = move.destinationFrom(vehicle.position());
+        Vehicle movedVehicle = vehicle.withPosition(newPosition);
 
         if (!isValidFinalBoard(board, movedVehicle)) {
             return Optional.of(
@@ -77,38 +59,9 @@ public class MoveValidator {
         return Optional.empty();
     }
 
-
-    private boolean isDirectionValid(
-            Vehicle vehicle,
-            Direction direction
-    ) {
-        if (vehicle.orientation() == Orientation.HORIZONTAL) {
-            return direction == Direction.LEFT
-                    || direction == Direction.RIGHT;
-        }
-
-        return direction == Direction.UP
-                || direction == Direction.DOWN;
-    }
-
-    private Position calculateNewPosition(
-            Vehicle vehicle,
-            Move move
-    ) {
-        int row = vehicle.position().row();
-        int column = vehicle.position().column();
-
-        switch (move.direction()) {
-            case UP -> row -= move.distance();
-            case DOWN -> row += move.distance();
-            case LEFT -> column -= move.distance();
-            case RIGHT -> column += move.distance();
-            default -> throw new IllegalStateException(
-                    "Ismeretlen mozgatási irány."
-            );
-        }
-
-        return new Position(row, column);
+    static int maximumAllowedDistance(Board board) {
+        Objects.requireNonNull(board, "Board cannot be null");
+        return Math.max(board.rows(), board.columns()) + 1;
     }
 
     private boolean isPathClear(
@@ -160,23 +113,8 @@ public class MoveValidator {
             Board board,
             Vehicle movedVehicle
     ) {
-        List<Vehicle> updatedVehicles = new ArrayList<>();
-
-        for (Vehicle vehicle : board.vehicles()) {
-            if (vehicle.id().equals(movedVehicle.id())) {
-                updatedVehicles.add(movedVehicle);
-            } else {
-                updatedVehicles.add(vehicle);
-            }
-        }
-
         try {
-            new Board(
-                    board.rows(),
-                    board.columns(),
-                    updatedVehicles,
-                    board.exits()
-            );
+            board.withUpdatedVehicle(movedVehicle);
             return true;
         } catch (IllegalArgumentException exception) {
             return false;

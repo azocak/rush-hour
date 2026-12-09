@@ -3,7 +3,7 @@ package hu.nye.progtech.game;
 import hu.nye.progtech.model.Board;
 import hu.nye.progtech.model.Direction;
 import hu.nye.progtech.model.Exit;
-import hu.nye.progtech.model.Orientation;
+import hu.nye.progtech.model.HeroCar;
 import hu.nye.progtech.model.Vehicle;
 
 import java.util.ArrayList;
@@ -41,43 +41,9 @@ public class GameEngine {
                 "Vehicle ID cannot be null"
         );
 
-        Optional<Vehicle> vehicleOptional =
-                board.findVehicleById(vehicleId);
-
-        if (vehicleOptional.isEmpty()) {
-            return List.of();
-        }
-
-        Vehicle vehicle = vehicleOptional.get();
-
-        List<Direction> directions = getAllowedDirections(vehicle);
-
-        List<Move> possibleMoves = new ArrayList<>();
-
-        int maximumDistance = Math.max(
-                board.rows(),
-                board.columns()
-        ) + 1;
-
-        for (Direction direction : directions) {
-
-            for (int distance = 1;
-                 distance <= maximumDistance;
-                 distance++) {
-
-                Move move = new Move(
-                        vehicle.id(),
-                        direction,
-                        distance
-                );
-
-                if (moveValidator.validate(board, move).isEmpty()) {
-                    possibleMoves.add(move);
-                }
-            }
-        }
-
-        return List.copyOf(possibleMoves);
+        return board.findVehicleById(vehicleId)
+                .map(vehicle -> getPossibleMoves(board, vehicle))
+                .orElseGet(List::of);
     }
 
     public List<Move> getAllPossibleMoves(Board board) {
@@ -86,16 +52,17 @@ public class GameEngine {
         List<Move> allPossibleMoves = new ArrayList<>();
 
         for (Vehicle vehicle : board.vehicles()) {
-
-            List<Move> vehicleMoves = getPossibleMoves(
-                    board,
-                    vehicle.id()
-            );
-
-            allPossibleMoves.addAll(vehicleMoves);
+            allPossibleMoves.addAll(getPossibleMoves(board, vehicle));
         }
 
         return List.copyOf(allPossibleMoves);
+    }
+
+    public boolean hasAnyPossibleMove(Board board) {
+        Objects.requireNonNull(board, "Board cannot be null");
+
+        return board.vehicles().stream()
+                .anyMatch(vehicle -> !getPossibleMoves(board, vehicle).isEmpty());
     }
 
     public MoveResult processMove(Board board, Move move) {
@@ -121,45 +88,54 @@ public class GameEngine {
         );
     }
 
-    public boolean isGameWon(Board board) {
+    public Optional<HeroCar> findWinningHeroCar(Board board) {
         Objects.requireNonNull(board, "Board cannot be null");
 
         for (Exit exit : board.exits()) {
-
             for (Vehicle vehicle : board.vehicles()) {
-
                 if (vehicle.heroCar() == exit.targetCar()
                         && vehicle.occupies(exit.position())) {
-                    return true;
+                    return Optional.of(vehicle.heroCar());
                 }
             }
         }
 
-        return false;
+        return Optional.empty();
+    }
+
+    public boolean isGameWon(Board board) {
+        return findWinningHeroCar(board).isPresent();
     }
 
     public boolean isGameStuck(Board board) {
         Objects.requireNonNull(board, "Board cannot be null");
 
-        if (isGameWon(board)) {
-            return false;
-        }
-
-        return getAllPossibleMoves(board).isEmpty();
+        return !isGameWon(board) && !hasAnyPossibleMove(board);
     }
 
-    private List<Direction> getAllowedDirections(Vehicle vehicle) {
+    private List<Move> getPossibleMoves(Board board, Vehicle vehicle) {
+        List<Move> possibleMoves = new ArrayList<>();
+        int maximumDistance = MoveValidator.maximumAllowedDistance(board);
 
-        if (vehicle.orientation() == Orientation.HORIZONTAL) {
-            return List.of(
-                    Direction.LEFT,
-                    Direction.RIGHT
-            );
+        for (Direction direction : vehicle.orientation().allowedDirections()) {
+            for (int distance = 1;
+                 distance <= maximumDistance;
+                 distance++) {
+
+                Move move = new Move(
+                        vehicle.id(),
+                        direction,
+                        distance
+                );
+
+                if (moveValidator.validate(board, move).isPresent()) {
+                    break;
+                }
+
+                possibleMoves.add(move);
+            }
         }
 
-        return List.of(
-                Direction.UP,
-                Direction.DOWN
-        );
+        return List.copyOf(possibleMoves);
     }
 }

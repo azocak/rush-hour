@@ -11,7 +11,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
 
-
 public class BoardWriter {
 
     public void write(Board board, Path path) throws IOException {

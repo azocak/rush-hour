@@ -53,6 +53,39 @@ public record Vehicle(
         }
     }
 
+    public Vehicle withPosition(Position newPosition) {
+        return new Vehicle(
+                id,
+                vehicleType,
+                heroCar,
+                Objects.requireNonNull(
+                        newPosition,
+                        "New position cannot be null"
+                ),
+                orientation,
+                length
+        );
+    }
+
+    Position occupiedPositionAt(int offset) {
+        if (offset < 0 || offset >= length) {
+            throw new IndexOutOfBoundsException(
+                    "Vehicle position offset is outside its length."
+            );
+        }
+
+        if (orientation == Orientation.HORIZONTAL) {
+            return new Position(
+                    position.row(),
+                    position.column() + offset
+            );
+        }
+
+        return new Position(
+                position.row() + offset,
+                position.column()
+        );
+    }
 
     public boolean occupies(Position target) {
         Objects.requireNonNull(
