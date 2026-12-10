@@ -1,6 +1,7 @@
 package hu.nye.progtech.ui.command;
 
 import hu.nye.progtech.game.Game;
+import hu.nye.progtech.game.GameState;
 import hu.nye.progtech.model.Board;
 import hu.nye.progtech.persistence.BoardLoader;
 import hu.nye.progtech.persistence.BoardSavePath;
@@ -51,6 +52,10 @@ public class LoadBoardCommand implements GameCommand {
             );
             consoleView.displayBoard(game.currentBoard());
             consoleView.displayGameState(game.state());
+
+            if (game.state() == GameState.WON) {
+                game.winner().ifPresent(consoleView::displayWinner);
+            }
         } catch (IOException exception) {
             consoleView.displayError(
                     "Could not load board: " + exception.getMessage()

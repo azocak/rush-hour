@@ -107,12 +107,6 @@ public class ConsoleView {
         output.println();
     }
 
-    public void displayGameStuck() {
-        output.println();
-        output.println("GAME OVER");
-        output.println("No more valid moves are available.");
-    }
-
     public void displayError(String message) {
         output.println("ERROR: " + message);
     }
@@ -124,7 +118,6 @@ public class ConsoleView {
     public void displayHighScores(List<PlayerScore> scores) {
         highScoreRenderer.render(scores);
     }
-
 
     public void displayHelp() {
         output.println();
@@ -146,7 +139,6 @@ public class ConsoleView {
         output.println("hyphens and underscores.");
         output.println();
     }
-
 
     public void displayGoodbye() {
         output.println();

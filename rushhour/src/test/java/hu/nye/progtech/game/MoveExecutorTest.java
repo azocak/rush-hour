@@ -1,3 +1,4 @@
+
 package hu.nye.progtech.game;
 
 import hu.nye.progtech.model.Board;

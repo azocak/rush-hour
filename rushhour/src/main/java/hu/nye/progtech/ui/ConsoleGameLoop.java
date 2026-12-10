@@ -85,8 +85,6 @@ public class ConsoleGameLoop {
         if (game.state() == GameState.WON) {
             Optional<Winner> winner = game.winner();
             winner.ifPresent(consoleView::displayWinner);
-        } else if (game.state() == GameState.STUCK) {
-            consoleView.displayGameStuck();
         }
     }
 }

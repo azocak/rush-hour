@@ -137,7 +137,7 @@ public class GameApplication {
         // Konzolos játékciklus elindítása.
         gameLoop.run();
 
-        // Eredmény feldolgozása pontosan egyszer.
+        // Eredmény feldolgozása.
         LOGGER.info("Processing game result.");
 
         gameResultService.processResult(

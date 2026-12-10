@@ -2,13 +2,17 @@ package hu.nye.progtech.model;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
 class BoardTest {
 
     private Board createValidBoard() {
@@ -67,6 +71,118 @@ class BoardTest {
     }
 
     @Test
+    void shouldCreateNewBoardWhenUpdatingExistingVehicle() {
+        Board originalBoard = createValidBoard();
+        Vehicle originalVehicle = originalBoard.findVehicleById("O01")
+                .orElseThrow();
+        Vehicle unchangedVehicle = originalBoard.findVehicleById("H01")
+                .orElseThrow();
+
+        Vehicle updatedVehicle = originalVehicle.withPosition(
+                new Position(1, 0)
+        );
+        Board updatedBoard = originalBoard.withUpdatedVehicle(updatedVehicle);
+
+        assertEquals(
+                new Position(0, 0),
+                originalBoard.findVehicleById("O01")
+                        .orElseThrow().position()
+        );
+        assertEquals(
+                new Position(1, 0),
+                updatedBoard.findVehicleById("O01")
+                        .orElseThrow().position()
+        );
+        assertSame(
+                unchangedVehicle,
+                updatedBoard.findVehicleById("H01").orElseThrow()
+        );
+        assertNotSame(originalBoard, updatedBoard);
+        assertEquals(originalBoard.rows(), updatedBoard.rows());
+        assertEquals(originalBoard.columns(), updatedBoard.columns());
+        assertEquals(originalBoard.exits(), updatedBoard.exits());
+    }
+
+    @Test
+    void shouldRejectUpdateForUnknownVehicle() {
+        Board board = createValidBoard();
+        Vehicle unknownVehicle = new Vehicle(
+                "UNKNOWN",
+                VehicleType.OBSTACLE,
+                null,
+                new Position(4, 0),
+                Orientation.HORIZONTAL,
+                2
+        );
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> board.withUpdatedVehicle(unknownVehicle)
+        );
+    }
+
+    @Test
+    void shouldValidateBoardAfterUpdatingVehicle() {
+        Board board = createValidBoard();
+        Vehicle obstacle = board.findVehicleById("O01").orElseThrow();
+        Vehicle overlappingObstacle = obstacle.withPosition(
+                new Position(1, 1)
+        );
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> board.withUpdatedVehicle(overlappingObstacle)
+        );
+    }
+
+    @Test
+    void shouldRejectNullUpdatedVehicle() {
+        Board board = createValidBoard();
+
+        assertThrows(
+                NullPointerException.class,
+                () -> board.withUpdatedVehicle(null)
+        );
+    }
+
+    @Test
+    void shouldDefensivelyCopyInputLists() {
+        Board validBoard = createValidBoard();
+        List<Vehicle> vehicles = new ArrayList<>(validBoard.vehicles());
+        List<Exit> exits = new ArrayList<>(validBoard.exits());
+
+        Board board = new Board(6, 6, vehicles, exits);
+
+        vehicles.clear();
+        exits.clear();
+
+        assertEquals(3, board.vehicles().size());
+        assertEquals(2, board.exits().size());
+    }
+
+    @Test
+    void shouldExposeUnmodifiableVehicleAndExitLists() {
+        Board board = createValidBoard();
+
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> board.vehicles().clear()
+        );
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> board.exits().clear()
+        );
+    }
+
+    @Test
+    void shouldRejectNullExitList() {
+        assertThrows(
+                NullPointerException.class,
+                () -> new Board(6, 6, List.of(), null)
+        );
+    }
+
+    @Test
     void shouldSupportRectangularBoard() {
         Board board = new Board(
                 4,
@@ -107,6 +223,82 @@ class BoardTest {
 
         assertEquals(4, board.rows());
         assertEquals(7, board.columns());
+    }
+
+    @Test
+    void shouldAcceptVerticalExitsAndWinningPositions() {
+        Board upperExitBoard = new Board(
+                6,
+                6,
+                List.of(
+                        new Vehicle(
+                                "H01",
+                                VehicleType.HERO,
+                                HeroCar.A_CAR,
+                                new Position(-1, 1),
+                                Orientation.VERTICAL,
+                                2
+                        ),
+                        new Vehicle(
+                                "C01",
+                                VehicleType.HERO,
+                                HeroCar.B_CAR,
+                                new Position(3, 3),
+                                Orientation.HORIZONTAL,
+                                2
+                        )
+                ),
+                List.of(
+                        new Exit(
+                                new Position(-1, 1),
+                                Direction.UP,
+                                HeroCar.A_CAR
+                        ),
+                        new Exit(
+                                new Position(3, -1),
+                                Direction.LEFT,
+                                HeroCar.B_CAR
+                        )
+                )
+        );
+
+        Board lowerExitBoard = new Board(
+                6,
+                6,
+                List.of(
+                        new Vehicle(
+                                "H01",
+                                VehicleType.HERO,
+                                HeroCar.A_CAR,
+                                new Position(5, 1),
+                                Orientation.VERTICAL,
+                                2
+                        ),
+                        new Vehicle(
+                                "C01",
+                                VehicleType.HERO,
+                                HeroCar.B_CAR,
+                                new Position(3, 3),
+                                Orientation.HORIZONTAL,
+                                2
+                        )
+                ),
+                List.of(
+                        new Exit(
+                                new Position(6, 1),
+                                Direction.DOWN,
+                                HeroCar.A_CAR
+                        ),
+                        new Exit(
+                                new Position(3, -1),
+                                Direction.LEFT,
+                                HeroCar.B_CAR
+                        )
+                )
+        );
+
+        assertEquals(2, upperExitBoard.vehicles().size());
+        assertEquals(2, lowerExitBoard.vehicles().size());
     }
 
     @Test

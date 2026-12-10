@@ -1,3 +1,4 @@
+
 package hu.nye.progtech.game;
 
 import hu.nye.progtech.model.Board;
@@ -21,6 +22,7 @@ class MoveValidatorTest {
 
     private final MoveValidator validator = new MoveValidator();
 
+    // 1. Szabályos vízszintes mozgatás
     @Test
     void shouldAllowValidHorizontalMove() {
         Board board = createBoard(List.of());
@@ -33,6 +35,7 @@ class MoveValidatorTest {
                 "A szabályos vízszintes mozgatást engedélyezni kell.");
     }
 
+    // 2. Szabályos függőleges mozgatás
     @Test
     void shouldAllowValidVerticalMove() {
         Board board = createBoard(List.of());
@@ -45,6 +48,7 @@ class MoveValidatorTest {
                 "A szabályos függőleges mozgatást engedélyezni kell.");
     }
 
+    // 3. Nem megfelelő irányú mozgatás
     @Test
     void shouldRejectInvalidDirection() {
         Board board = createBoard(List.of());
@@ -57,6 +61,7 @@ class MoveValidatorTest {
                 "A vízszintes járművet nem lehet függőlegesen mozgatni.");
     }
 
+    // 4. Nem létező jármű
     @Test
     void shouldRejectUnknownVehicle() {
         Board board = createBoard(List.of());
@@ -69,6 +74,7 @@ class MoveValidatorTest {
                 "A nem létező jármű mozgatását el kell utasítani.");
     }
 
+    // 5. Másik jármű akadályozza a mozgást
     @Test
     void shouldRejectMoveWhenPathIsBlocked() {
         Vehicle obstacle = new Vehicle(
@@ -90,6 +96,7 @@ class MoveValidatorTest {
                 "Az akadályba ütköző mozgatást el kell utasítani.");
     }
 
+    // 6. A hőskocsi szabályosan eléri a saját kijáratát
     @Test
     void shouldAllowHeroCarToReachRightExit() {
         Board board = createBoard(List.of());
@@ -102,6 +109,7 @@ class MoveValidatorTest {
                 "Az A autónak el kell érnie a saját kijáratát.");
     }
 
+    // 7. A második hőskocsi szabályosan eléri a saját kijáratát
     @Test
     void shouldAllowSecondHeroCarToReachBottomExit() {
         Board board = createBoard(List.of());
@@ -114,6 +122,7 @@ class MoveValidatorTest {
                 "A B autónak el kell érnie a saját kijáratát.");
     }
 
+    // 8. Túllépés a bal oldali táblahatáron
     @Test
     void shouldRejectMoveBeyondLeftBoundary() {
         Board board = createBoard(List.of());
@@ -126,6 +135,7 @@ class MoveValidatorTest {
                 "A jármű nem lépheti át a bal oldali táblahatárt.");
     }
 
+    // 9. Null tábla ellenőrzése
     @Test
     void shouldThrowExceptionWhenBoardIsNull() {
         Move move = new Move("A", Direction.RIGHT, 1);
@@ -134,6 +144,7 @@ class MoveValidatorTest {
                 () -> validator.validate(null, move));
     }
 
+    // 10. Null lépés ellenőrzése
     @Test
     void shouldThrowExceptionWhenMoveIsNull() {
         Board board = createBoard(List.of());
@@ -142,6 +153,7 @@ class MoveValidatorTest {
                 () -> validator.validate(board, null));
     }
 
+    // Közös tesztpálya létrehozása
     private Board createBoard(List<Vehicle> additionalVehicles) {
 
         Vehicle aCar = new Vehicle(
@@ -242,6 +254,21 @@ class MoveValidatorTest {
 
         assertTrue(result.isPresent(),
                 "A hőskocsi nem léphet túl a saját kijárati mezőjén.");
+    }
+
+
+    @Test
+    void shouldRejectMoveBeyondMaximumAllowedDistance() {
+        Board board = createBoard(List.of());
+
+        Move move = new Move("A", Direction.RIGHT, 8);
+
+        Optional<String> result = validator.validate(board, move);
+
+        assertTrue(
+                result.isPresent(),
+                "A mozgatás nem haladhatja meg a tábla méretéhez kötött felső korlátot."
+        );
     }
 
     @Test

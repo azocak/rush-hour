@@ -51,8 +51,6 @@ public class ComputerTurnCommand implements GameCommand {
     private void displayFinalGameState() {
         if (game.state() == GameState.WON) {
             game.winner().ifPresent(consoleView::displayWinner);
-        } else if (game.state() == GameState.STUCK) {
-            consoleView.displayGameStuck();
         }
     }
 }

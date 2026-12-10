@@ -9,16 +9,13 @@ import hu.nye.progtech.model.Position;
 import hu.nye.progtech.model.Vehicle;
 import hu.nye.progtech.model.VehicleType;
 
+import java.util.List;
+import java.util.Optional;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class GameEngineTest {
 
@@ -32,12 +29,6 @@ class GameEngineTest {
         );
     }
 
-    /**
-     * Alap tesztpálya létrehozása.
-     *
-     * A_CAR: vízszintes, a 2. sorban.
-     * B_CAR: függőleges, az 5. oszlopban.
-     */
     private Board createBoard() {
 
         Vehicle aCar = new Vehicle(
@@ -78,6 +69,10 @@ class GameEngineTest {
         );
     }
 
+    // --------------------------------------------------
+    // 1. getPossibleMoves() tesztek
+    // --------------------------------------------------
+
     @Test
     void shouldReturnAllPossibleMovesForHorizontalVehicle() {
 
@@ -109,6 +104,27 @@ class GameEngineTest {
         assertTrue(moves.contains(
                 new Move("A01", Direction.RIGHT, 4)
         ));
+    }
+
+    @Test
+    void shouldStopCheckingFurtherDistancesAfterFirstInvalidMove() {
+        CountingMoveValidator countingValidator = new CountingMoveValidator();
+        GameEngine engine = new GameEngine(
+                countingValidator,
+                new MoveExecutor()
+        );
+        Board board = createBoardWithBlockedRightPath();
+
+        List<Move> moves = engine.getPossibleMoves(board, "A01");
+
+        assertEquals(
+                List.of(
+                        new Move("A01", Direction.LEFT, 1),
+                        new Move("A01", Direction.RIGHT, 1)
+                ),
+                moves
+        );
+        assertEquals(4, countingValidator.validationCount());
     }
 
     @Test
@@ -183,6 +199,10 @@ class GameEngineTest {
         );
     }
 
+    // --------------------------------------------------
+    // 2. getAllPossibleMoves() tesztek
+    // --------------------------------------------------
+
     @Test
     void shouldReturnMovesForAllVehicles() {
 
@@ -217,6 +237,24 @@ class GameEngineTest {
     }
 
     @Test
+    void shouldRecognizeWhenAnyLegalMoveExists() {
+        assertTrue(gameEngine.hasAnyPossibleMove(createBoard()));
+    }
+
+    @Test
+    void shouldReturnFalseWhenNoLegalMoveExists() {
+        assertFalse(gameEngine.hasAnyPossibleMove(createUnplayableBoard()));
+    }
+
+    @Test
+    void shouldThrowExceptionWhenBoardIsNullForAnyMoveCheck() {
+        assertThrows(
+                NullPointerException.class,
+                () -> gameEngine.hasAnyPossibleMove(null)
+        );
+    }
+
+    @Test
     void shouldThrowExceptionWhenBoardIsNullForAllMoves() {
 
         assertThrows(
@@ -224,6 +262,10 @@ class GameEngineTest {
                 () -> gameEngine.getAllPossibleMoves(null)
         );
     }
+
+    // --------------------------------------------------
+    // 3. processMove() tesztek
+    // --------------------------------------------------
 
     @Test
     void shouldExecuteValidMoveSuccessfully() {
@@ -313,32 +355,46 @@ class GameEngineTest {
         );
     }
 
+    // --------------------------------------------------
+    // 4. isGameWon() tesztek
+    // --------------------------------------------------
 
     @Test
     void shouldRecognizeWinningPosition() {
+        assertTrue(gameEngine.isGameWon(createWinningBoard()));
+    }
 
-        Vehicle aCar = new Vehicle(
-                "A01",
-                VehicleType.HERO,
-                HeroCar.A_CAR,
-                new Position(2, 5),
-                Orientation.HORIZONTAL,
-                2
+    @Test
+    void shouldFindWinningHeroCar() {
+        assertEquals(
+                Optional.of(HeroCar.A_CAR),
+                gameEngine.findWinningHeroCar(createWinningBoard())
         );
+    }
 
-        Vehicle bCar = new Vehicle(
-                "B01",
-                VehicleType.HERO,
-                HeroCar.B_CAR,
-                new Position(0, 5),
-                Orientation.VERTICAL,
-                2
-        );
-
+    @Test
+    void shouldFindSecondWinningHeroCar() {
         Board winningBoard = new Board(
                 6,
                 6,
-                List.of(aCar, bCar),
+                List.of(
+                        new Vehicle(
+                                "A01",
+                                VehicleType.HERO,
+                                HeroCar.A_CAR,
+                                new Position(2, 1),
+                                Orientation.HORIZONTAL,
+                                2
+                        ),
+                        new Vehicle(
+                                "B01",
+                                VehicleType.HERO,
+                                HeroCar.B_CAR,
+                                new Position(5, 5),
+                                Orientation.VERTICAL,
+                                2
+                        )
+                ),
                 List.of(
                         new Exit(
                                 new Position(2, 6),
@@ -353,7 +409,23 @@ class GameEngineTest {
                 )
         );
 
-        assertTrue(gameEngine.isGameWon(winningBoard));
+        assertEquals(
+                Optional.of(HeroCar.B_CAR),
+                gameEngine.findWinningHeroCar(winningBoard)
+        );
+    }
+
+    @Test
+    void shouldReturnEmptyWhenNoHeroCarReachedItsExit() {
+        assertTrue(gameEngine.findWinningHeroCar(createBoard()).isEmpty());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenBoardIsNullForWinningHeroSearch() {
+        assertThrows(
+                NullPointerException.class,
+                () -> gameEngine.findWinningHeroCar(null)
+        );
     }
 
     @Test
@@ -373,9 +445,7 @@ class GameEngineTest {
         );
     }
 
-    @Test
-    void shouldNotConsiderWinningBoardAsStuck() {
-
+    private Board createWinningBoard() {
         Vehicle aCar = new Vehicle(
                 "A01",
                 VehicleType.HERO,
@@ -394,7 +464,7 @@ class GameEngineTest {
                 2
         );
 
-        Board winningBoard = new Board(
+        return new Board(
                 6,
                 6,
                 List.of(aCar, bCar),
@@ -411,27 +481,149 @@ class GameEngineTest {
                         )
                 )
         );
-
-        assertFalse(gameEngine.isGameStuck(winningBoard));
     }
 
-    @Test
-    void shouldReturnFalseWhenLegalMovesAreAvailable() {
+    private Board createBoardWithBlockedRightPath() {
+        Vehicle aCar = new Vehicle(
+                "A01",
+                VehicleType.HERO,
+                HeroCar.A_CAR,
+                new Position(2, 1),
+                Orientation.HORIZONTAL,
+                2
+        );
+        Vehicle bCar = new Vehicle(
+                "B01",
+                VehicleType.HERO,
+                HeroCar.B_CAR,
+                new Position(0, 5),
+                Orientation.VERTICAL,
+                2
+        );
+        Vehicle obstacle = new Vehicle(
+                "C01",
+                VehicleType.OBSTACLE,
+                null,
+                new Position(2, 4),
+                Orientation.HORIZONTAL,
+                2
+        );
 
-        Board board = createBoard();
-
-        assertFalse(gameEngine.isGameStuck(board));
-    }
-
-    @Test
-    void shouldThrowExceptionWhenBoardIsNullForStuckCheck() {
-
-        assertThrows(
-                NullPointerException.class,
-                () -> gameEngine.isGameStuck(null)
+        return new Board(
+                6,
+                6,
+                List.of(aCar, bCar, obstacle),
+                List.of(
+                        new Exit(
+                                new Position(2, 6),
+                                Direction.RIGHT,
+                                HeroCar.A_CAR
+                        ),
+                        new Exit(
+                                new Position(6, 5),
+                                Direction.DOWN,
+                                HeroCar.B_CAR
+                        )
+                )
         );
     }
 
+    private Board createUnplayableBoard() {
+        List<Vehicle> vehicles = List.of(
+                new Vehicle(
+                        "A01",
+                        VehicleType.HERO,
+                        HeroCar.A_CAR,
+                        new Position(2, 2),
+                        Orientation.HORIZONTAL,
+                        2
+                ),
+                new Vehicle(
+                        "B01",
+                        VehicleType.HERO,
+                        HeroCar.B_CAR,
+                        new Position(1, 1),
+                        Orientation.VERTICAL,
+                        3
+                ),
+                new Vehicle(
+                        "C01",
+                        VehicleType.OBSTACLE,
+                        null,
+                        new Position(1, 4),
+                        Orientation.VERTICAL,
+                        3
+                ),
+                new Vehicle(
+                        "D01",
+                        VehicleType.OBSTACLE,
+                        null,
+                        new Position(0, 0),
+                        Orientation.HORIZONTAL,
+                        3
+                ),
+                new Vehicle(
+                        "E01",
+                        VehicleType.OBSTACLE,
+                        null,
+                        new Position(0, 3),
+                        Orientation.HORIZONTAL,
+                        3
+                ),
+                new Vehicle(
+                        "F01",
+                        VehicleType.OBSTACLE,
+                        null,
+                        new Position(4, 0),
+                        Orientation.HORIZONTAL,
+                        3
+                ),
+                new Vehicle(
+                        "G01",
+                        VehicleType.OBSTACLE,
+                        null,
+                        new Position(4, 3),
+                        Orientation.HORIZONTAL,
+                        3
+                )
+        );
+
+        return new Board(6, 6, vehicles, createExits());
+    }
+
+    private List<Exit> createExits() {
+        return List.of(
+                new Exit(
+                        new Position(2, 6),
+                        Direction.RIGHT,
+                        HeroCar.A_CAR
+                ),
+                new Exit(
+                        new Position(6, 1),
+                        Direction.DOWN,
+                        HeroCar.B_CAR
+                )
+        );
+    }
+
+    private static class CountingMoveValidator extends MoveValidator {
+
+        private int validationCount;
+
+        @Override
+        public Optional<String> validate(Board board, Move move) {
+            validationCount++;
+            return super.validate(board, move);
+        }
+
+        private int validationCount() {
+            return validationCount;
+        }
+    }
+
+    // --------------------------------------------------
+    // 5. Konstruktor tesztek
+    // --------------------------------------------------
     @Test
     void shouldRejectNullMoveValidator() {
 

@@ -107,12 +107,6 @@ public class GameEngine {
         return findWinningHeroCar(board).isPresent();
     }
 
-    public boolean isGameStuck(Board board) {
-        Objects.requireNonNull(board, "Board cannot be null");
-
-        return !isGameWon(board) && !hasAnyPossibleMove(board);
-    }
-
     private List<Move> getPossibleMoves(Board board, Vehicle vehicle) {
         List<Move> possibleMoves = new ArrayList<>();
         int maximumDistance = MoveValidator.maximumAllowedDistance(board);

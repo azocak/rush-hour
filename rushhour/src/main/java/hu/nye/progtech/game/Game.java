@@ -11,14 +11,14 @@ import java.util.Random;
 
 public class Game {
 
-    private final hu.nye.progtech.game.GameEngine gameEngine;
+    private final GameEngine gameEngine;
     private final GameSetup gameSetup;
     private final MoveStrategy moveStrategy;
 
     private Board currentBoard;
     private GameState state;
 
-    public Game(GameSetup setup, hu.nye.progtech.game.GameEngine gameEngine) {
+    public Game(GameSetup setup, GameEngine gameEngine) {
         this(
                 setup,
                 gameEngine,
@@ -28,7 +28,7 @@ public class Game {
 
     public Game(
             GameSetup setup,
-            hu.nye.progtech.game.GameEngine gameEngine,
+            GameEngine gameEngine,
             MoveStrategy moveStrategy
     ) {
         this.gameSetup = Objects.requireNonNull(
@@ -44,8 +44,9 @@ public class Game {
                 "MoveStrategy cannot be null"
         );
 
-        this.currentBoard = gameSetup.board();
-        this.state = determineGameState(currentBoard);
+        Board initialBoard = gameSetup.board();
+        this.state = determineBoardState(initialBoard);
+        this.currentBoard = initialBoard;
     }
 
     public Board currentBoard() {
@@ -53,11 +54,14 @@ public class Game {
     }
 
     public void loadBoard(Board board) {
-        currentBoard = Objects.requireNonNull(
+        Board candidateBoard = Objects.requireNonNull(
                 board,
                 "Board cannot be null"
         );
-        state = determineGameState(currentBoard);
+        GameState candidateState = determineBoardState(candidateBoard);
+
+        currentBoard = candidateBoard;
+        state = candidateState;
     }
 
     public GameState state() {
@@ -82,8 +86,13 @@ public class Game {
         MoveResult result = gameEngine.processMove(currentBoard, move);
 
         if (result.successful()) {
-            currentBoard = result.board();
-            state = determineGameState(currentBoard);
+            Board updatedBoard = result.board();
+            GameState updatedState = gameEngine.isGameWon(updatedBoard)
+                    ? GameState.WON
+                    : GameState.IN_PROGRESS;
+
+            currentBoard = updatedBoard;
+            state = updatedState;
         }
 
         return result;
@@ -94,16 +103,12 @@ public class Game {
             return Optional.empty();
         }
 
-        Optional<Move> computerMove = moveStrategy.chooseMove(currentBoard);
+        Move computerMove = moveStrategy.chooseMove(currentBoard)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Move strategy returned no move for a playable board."
+                ));
 
-        if (computerMove.isEmpty()) {
-            state = GameState.STUCK;
-            return Optional.empty();
-        }
-
-        return Optional.of(
-                processMove(computerMove.orElseThrow())
-        );
+        return Optional.of(processMove(computerMove));
     }
 
     public Optional<Winner> winner() {
@@ -125,13 +130,15 @@ public class Game {
         );
     }
 
-    private GameState determineGameState(Board board) {
+    private GameState determineBoardState(Board board) {
         if (gameEngine.isGameWon(board)) {
             return GameState.WON;
         }
 
         if (!gameEngine.hasAnyPossibleMove(board)) {
-            return GameState.STUCK;
+            throw new IllegalArgumentException(
+                    "The board is not playable: no legal moves are available."
+            );
         }
 
         return GameState.IN_PROGRESS;
