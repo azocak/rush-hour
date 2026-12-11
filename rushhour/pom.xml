@@ -94,7 +94,7 @@
                 <configuration>
                     <archive>
                         <manifest>
-                            <mainClass>hu.rushhour.Main</mainClass>
+                            <mainClass>hu.nye.progtech.Main</mainClass>
                         </manifest>
                     </archive>
                 </configuration>
@@ -108,7 +108,7 @@
                 <configuration>
                     <archive>
                         <manifest>
-                            <mainClass>hu.rushhour.Main</mainClass>
+                            <mainClass>hu.nye.progtech.Main</mainClass>
                         </manifest>
                     </archive>
                     <descriptorRefs>
@@ -149,10 +149,10 @@
                         </goals>
                         <configuration>
                             <excludes>
-                                <exclude>hu/rushhour/Main*</exclude>
-                                <exclude>hu/rushhour/ui/**</exclude>
-                                <exclude>hu/rushhour/persistence/*</exclude>
-                                <exclude>hu/rushhour/repository/*</exclude>
+                                <exclude>hu/nye/progtech/Main*</exclude>
+                                <exclude>hu/nye/progtech/ui/*</exclude>
+                                <exclude>hu/nye/progtech/persistence/*</exclude>
+                                <exclude>hu/nye/progtech/repository/*</exclude>
                             </excludes>
                         </configuration>
                     </execution>
@@ -168,10 +168,10 @@
                                 <rule>
                                     <element>BUNDLE</element>
                                     <excludes>
-                                        <exclude>hu/rushhour/Main*</exclude>
-                                        <exclude>hu/rushhour/ui/**</exclude>
-                                        <exclude>hu/rushhour/persistence/*</exclude>
-                                        <exclude>hu/rushhour/repository/*</exclude>
+                                        <exclude>hu/nye/progtech/Main*</exclude>
+                                        <exclude>hu/nye/progtech/ui/*</exclude>
+                                        <exclude>hu/nye/progtech/persistence/*</exclude>
+                                        <exclude>hu/nye/progtech/repository/*</exclude>
                                     </excludes>
                                     <limits>
                                         <limit>
