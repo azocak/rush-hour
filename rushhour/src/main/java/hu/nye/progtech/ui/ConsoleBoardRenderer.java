@@ -1,3 +1,4 @@
+
 package hu.nye.progtech.ui;
 
 import hu.nye.progtech.model.Board;
@@ -8,12 +9,14 @@ import hu.nye.progtech.model.Vehicle;
 import hu.nye.progtech.model.VehicleType;
 
 import java.io.PrintStream;
+import java.util.Arrays;
 import java.util.Objects;
 
 public class ConsoleBoardRenderer {
 
-    private final PrintStream output;
+    private static final int LEFT_EXIT_WIDTH = 7;
 
+    private final PrintStream output;
 
     public ConsoleBoardRenderer(PrintStream output) {
         this.output = Objects.requireNonNull(
@@ -28,26 +31,24 @@ public class ConsoleBoardRenderer {
         int rows = board.rows();
         int columns = board.columns();
         int cellWidth = calculateCellWidth(board);
+
         String[][] cells = createCells(board);
-        String horizontalBorder = createHorizontalBorder(
-                columns,
-                cellWidth
-        );
+        String border = createHorizontalBorder(columns, cellWidth);
 
         output.println();
         output.println("CURRENT BOARD");
-        output.println();
 
         displayVehicleLegend(board);
         output.println();
 
-        printColumnNumbers(columns, cellWidth);
-        output.println(horizontalBorder);
+        displayTopExits(board, cellWidth);
+        printColumnLabels(columns, cellWidth);
+        output.println(border);
 
         for (int row = 0; row < rows; row++) {
             printBoardRow(board, cells[row], row, cellWidth);
             output.println();
-            output.println(horizontalBorder);
+            output.println(border);
         }
 
         displayBottomExits(board, cellWidth);
@@ -55,18 +56,14 @@ public class ConsoleBoardRenderer {
     }
 
     private String[][] createCells(Board board) {
-        int rows = board.rows();
-        int columns = board.columns();
-        String[][] cells = new String[rows][columns];
+        String[][] cells = new String[board.rows()][board.columns()];
 
-        for (int row = 0; row < rows; row++) {
-            for (int column = 0; column < columns; column++) {
-                cells[row][column] = " ";
-            }
+        for (String[] row : cells) {
+            Arrays.fill(row, " ");
         }
 
         for (Vehicle vehicle : board.vehicles()) {
-            fillVehicleCells(vehicle, cells, rows, columns);
+            fillVehicleCells(vehicle, cells, board);
         }
 
         return cells;
@@ -75,11 +72,8 @@ public class ConsoleBoardRenderer {
     private void fillVehicleCells(
             Vehicle vehicle,
             String[][] cells,
-            int rows,
-            int columns
+            Board board
     ) {
-        String symbol = getVehicleSymbol(vehicle);
-
         for (int offset = 0; offset < vehicle.length(); offset++) {
             int row = vehicle.position().row();
             int column = vehicle.position().column();
@@ -90,23 +84,11 @@ public class ConsoleBoardRenderer {
                 row += offset;
             }
 
-            // The winning vehicle may extend one cell beyond the board.
-            if (isInsideBoard(row, column, rows, columns)) {
-                cells[row][column] = symbol;
+            if (row >= 0 && row < board.rows()
+                    && column >= 0 && column < board.columns()) {
+                cells[row][column] = getVehicleSymbol(vehicle);
             }
         }
-    }
-
-    private boolean isInsideBoard(
-            int row,
-            int column,
-            int rows,
-            int columns
-    ) {
-        return row >= 0
-                && row < rows
-                && column >= 0
-                && column < columns;
     }
 
     private void printBoardRow(
@@ -115,25 +97,37 @@ public class ConsoleBoardRenderer {
             int row,
             int cellWidth
     ) {
-        output.printf("%" + cellWidth + "d ", row + 1);
-        output.print("|");
+        output.printf(
+                "%-" + LEFT_EXIT_WIDTH + "s",
+                hasExit(board, Direction.LEFT, row) ? "(EXIT)" : ""
+        );
+
+        output.printf("%" + cellWidth + "d |", row + 1);
 
         for (String cell : cells) {
             output.printf(" %-" + cellWidth + "s |", cell);
         }
 
-        board.exits().stream()
-                .filter(exit -> exit.direction() == Direction.RIGHT)
-                .filter(exit -> exit.position().row() == row)
-                .findFirst()
-                .ifPresent(exit -> output.print(" (EXIT)"));
+        if (hasExit(board, Direction.RIGHT, row)) {
+            output.print(" (EXIT)");
+        }
     }
 
-    private void displayBottomExits(Board board, int cellWidth) {
+    private boolean hasExit(Board board, Direction direction, int position) {
+        return board.exits().stream().anyMatch(exit ->
+                exit.direction() == direction
+                        && (direction == Direction.LEFT
+                        || direction == Direction.RIGHT
+                        ? exit.position().row() == position
+                        : exit.position().column() == position)
+        );
+    }
+
+    private void displayTopExits(Board board, int cellWidth) {
         board.exits().stream()
-                .filter(exit -> exit.direction() == Direction.DOWN)
+                .filter(exit -> exit.direction() == Direction.UP)
                 .forEach(exit -> {
-                    int spaces = cellWidth + 1
+                    int spaces = LEFT_EXIT_WIDTH + cellWidth + 2
                             + exit.position().column() * (cellWidth + 3);
 
                     output.print(" ".repeat(spaces));
@@ -141,12 +135,41 @@ public class ConsoleBoardRenderer {
                 });
     }
 
-    private String getVehicleSymbol(Vehicle vehicle) {
-        if (vehicle.vehicleType() == VehicleType.HERO) {
-            return vehicle.heroCar() == HeroCar.A_CAR ? "A" : "B";
+    private void displayBottomExits(Board board, int cellWidth) {
+        board.exits().stream()
+                .filter(exit -> exit.direction() == Direction.DOWN)
+                .forEach(exit -> {
+                    int spaces = LEFT_EXIT_WIDTH + cellWidth + 1
+                            + exit.position().column() * (cellWidth + 3);
+
+                    output.print(" ".repeat(spaces));
+                    output.println("(EXIT)");
+                });
+    }
+
+    private void printColumnLabels(int columns, int cellWidth) {
+        output.print(" ".repeat(LEFT_EXIT_WIDTH + cellWidth + 2));
+
+        for (int column = 0; column < columns; column++) {
+            output.printf(
+                    "%" + (cellWidth + 2) + "s ",
+                    String.valueOf((char) ('a' + column))
+            );
         }
 
-        return vehicle.id();
+        output.println();
+    }
+
+    private String createHorizontalBorder(int columns, int cellWidth) {
+        StringBuilder border = new StringBuilder(
+                " ".repeat(LEFT_EXIT_WIDTH + cellWidth + 1) + "+"
+        );
+
+        for (int column = 0; column < columns; column++) {
+            border.append("-".repeat(cellWidth + 2)).append("+");
+        }
+
+        return border.toString();
     }
 
     private int calculateCellWidth(Board board) {
@@ -156,36 +179,12 @@ public class ConsoleBoardRenderer {
                 .orElse(1);
     }
 
-    private void printColumnNumbers(int columns, int cellWidth) {
-        output.printf("%" + cellWidth + "s ", "");
-        output.print(" ");
-
-        int contentWidth = cellWidth + 2;
-
-        for (int column = 1; column <= columns; column++) {
-            String number = String.valueOf(column);
-            int totalPadding = contentWidth - number.length();
-            int leftPadding = totalPadding / 2;
-            int rightPadding = totalPadding - leftPadding;
-
-            output.print(" ".repeat(leftPadding));
-            output.print(number);
-            output.print(" ".repeat(rightPadding));
-            output.print(" ");
+    private String getVehicleSymbol(Vehicle vehicle) {
+        if (vehicle.vehicleType() == VehicleType.HERO) {
+            return vehicle.heroCar() == HeroCar.A_CAR ? "A" : "B";
         }
 
-        output.println();
-    }
-
-    private String createHorizontalBorder(int columns, int cellWidth) {
-        StringBuilder border = new StringBuilder("  +");
-
-        for (int column = 0; column < columns; column++) {
-            border.append("-".repeat(cellWidth + 2));
-            border.append("+");
-        }
-
-        return border.toString();
+        return vehicle.id();
     }
 
     private void displayVehicleLegend(Board board) {
@@ -197,10 +196,11 @@ public class ConsoleBoardRenderer {
                     ? "Hero car " + vehicle.heroCar()
                     : "Obstacle";
 
-            output.println(
-                    "  " + getVehicleSymbol(vehicle)
-                            + " - " + vehicle.id()
-                            + " (" + description + ")"
+            output.printf(
+                    "  %s - %s (%s)%n",
+                    getVehicleSymbol(vehicle),
+                    vehicle.id(),
+                    description
             );
         }
     }
